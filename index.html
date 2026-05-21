@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Player Stats</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #0d0d1a; color: #e0e0e0; font-size: 13px; }
+  .header { background: #0d0d2a; border-bottom: 2px solid #ff4500; padding: 8px 14px; display: flex; align-items: center; gap: 10px; }
+  .logo { font-size: 16px; font-weight: 700; color: #ff4500; letter-spacing: 2px; }
+  .logo span { color: #ff8c00; }
+  .online { margin-left: auto; font-size: 10px; color: #4caf50; }
+  .body { display: grid; grid-template-columns: 180px 1fr; min-height: 430px; }
+  .sidebar { background: #0d0d20; border-right: 1px solid #1e1e3a; padding: 14px 10px; display: flex; flex-direction: column; gap: 12px; }
+  .avatar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #avatar-img { width: 76px; height: 76px; border-radius: 8px; border: 2px solid #ff4500; object-fit: cover; background: #1a1a30; display: none; }
+  .avatar-fallback { width: 76px; height: 76px; border-radius: 8px; border: 2px solid #ff4500; background: #1a1a30; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .player-name { font-size: 13px; font-weight: 700; color: #ff8c00; text-align: center; word-break: break-all; }
+  .steam-badge { background: #1b2838; border: 1px solid #3d7ab5; border-radius: 4px; padding: 3px 7px; font-size: 10px; color: #66c0f4; display: flex; align-items: center; gap: 4px; }
+  .steam-dot { width: 6px; height: 6px; border-radius: 50%; background: #66c0f4; }
+  .nonclient-badge { background: #2a1a10; border: 1px solid #884400; border-radius: 4px; padding: 3px 7px; font-size: 10px; color: #ff8c00; }
+  .divider { border: none; border-top: 1px solid #1e1e3a; }
+  .sl { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .sv { font-size: 12px; color: #ccc; display: flex; justify-content: space-between; }
+  .sv b { color: #ff8c00; }
+  .main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: #ff4500; border-bottom: 1px solid #1e1e3a; padding-bottom: 5px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat-card { background: #0d0d20; border: 1px solid #1e1e3a; border-radius: 6px; padding: 7px 9px; }
+  .stat-card .lbl { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.8px; }
+  .stat-card .val { font-size: 18px; font-weight: 700; color: #ff8c00; }
+  .val.green { color: #4caf50; }
+  .val.blue  { color: #66c0f4; }
+  .val.red   { color: #f44; }
+  .rank-block { background: #0d0d20; border: 1px solid #1e1e3a; border-radius: 6px; padding: 9px 11px; }
+  .rank-top { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 11px; }
+  .rank-name { color: #ff8c00; font-weight: 600; }
+  .bar-bg { background: #1a1a30; border-radius: 3px; height: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ff4500, #ff8c00); }
+  .rank-bot { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: #555; }
+  .info-block { background: #0d0d20; border: 1px solid #1e1e3a; border-radius: 6px; padding: 9px 11px; }
+  .info-row { display: flex; justify-content: space-between; font-size: 11px; color: #666; padding: 3px 0; border-bottom: 1px solid #111; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row span { color: #bbb; }
+  .footer { background: #0a0a14; border-top: 1px solid #1e1e3a; padding: 6px 14px; display: flex; justify-content: space-between; font-size: 10px; color: #444; }
+</style>
+</head>
+<body>
+<script>
+function getParam(name) {
+  var url = new URLSearchParams(window.location.search);
+  return decodeURIComponent(url.get(name) || '');
+}
+
+window.onload = function() {
+  var name       = getParam('name')         || 'Unknown';
+  var steamid    = getParam('steamid')      || 'STEAM_0:0:0';
+  var kills      = getParam('kills')        || '0';
+  var deaths     = getParam('deaths')       || '0';
+  var hs         = getParam('hs')           || '0';
+  var hs_pct     = getParam('hs_pct')       || '0';
+  var kd_int     = getParam('kd_int')       || '0';
+  var kd_dec     = getParam('kd_dec')       || '00';
+  var playtime   = parseInt(getParam('playtime') || '0');
+  var escapes    = getParam('escapes')      || '0';
+  var wk         = getParam('warden_kills') || '0';
+  var rounds     = getParam('rounds')       || '0';
+  var xp         = parseInt(getParam('xp') || '0');
+  var xp_next    = parseInt(getParam('xp_next') || '500');
+  var rank       = getParam('rank')         || 'Newbie';
+  var first_seen = getParam('first_seen')   || 'Unknown';
+
+  document.getElementById('pname').textContent    = name;
+  document.getElementById('sid').textContent      = steamid;
+
+  var hrs  = Math.floor(playtime / 60);
+  var mins = playtime % 60;
+  document.getElementById('playtime').textContent = hrs + 'h ' + mins + 'm';
+
+  document.getElementById('kills').textContent    = kills;
+  document.getElementById('deaths').textContent   = deaths;
+  document.getElementById('kd').textContent       = kd_int + '.' + (parseInt(kd_dec) < 10 ? '0' : '') + kd_dec;
+  document.getElementById('hs').textContent       = hs;
+  document.getElementById('hs_pct').textContent   = hs_pct + '%';
+  document.getElementById('rounds').textContent   = rounds;
+  document.getElementById('escapes').textContent  = escapes;
+  document.getElementById('wk').textContent       = wk;
+
+  document.getElementById('rank-name').textContent = '🔥 ' + rank;
+  var pct = Math.min(100, Math.round((xp / xp_next) * 100));
+  document.getElementById('bar-fill').style.width = pct + '%';
+  document.getElementById('xp-cur').textContent   = 'XP: ' + xp + ' / ' + xp_next;
+  document.getElementById('first').textContent    = first_seen;
+
+  var isSteam = steamid.indexOf('STEAM_0') === 0 && steamid !== 'STEAM_0:0:0';
+  if (isSteam) {
+    document.getElementById('steam-badge').style.display = 'flex';
+    document.getElementById('nc-badge').style.display    = 'none';
+    var sid64 = steamIDtoSteam64(steamid);
+    if (sid64) {
+      fetch('https://steamcommunity.com/profiles/' + sid64 + '/?xml=1')
+        .then(function(r) { return r.text(); })
+        .then(function(xml) {
+          var match = xml.match(/<avatarFull><!\[CDATA\[(.+?)\]\]><\/avatarFull>/);
+          if (match) {
+            var img = document.getElementById('avatar-img');
+            img.src = match[1];
+            img.style.display = 'block';
+            document.getElementById('avatar-fallback').style.display = 'none';
+          }
+        }).catch(function() {});
+    }
+  } else {
+    document.getElementById('steam-badge').style.display = 'none';
+    document.getElementById('nc-badge').style.display    = 'block';
+  }
+};
+
+function steamIDtoSteam64(steamid) {
+  try {
+    var parts = steamid.split(':');
+    var y = parseInt(parts[1]);
+    var z = parseInt(parts[2]);
+    return (BigInt(z) * 2n + 76561197960265728n + BigInt(y)).toString();
+  } catch(e) { return null; }
+}
+</script>
+
+<div class="header">
+  <div class="logo">&#9889; <span>JailBreak</span> CS 1.6</div>
+  <div class="online">&#9679; Live stats</div>
+</div>
+
+<div class="body">
+  <div class="sidebar">
+    <div class="avatar-wrap">
+      <div class="avatar-fallback" id="avatar-fallback">🎮</div>
+      <img id="avatar-img" alt="avatar">
+      <div class="player-name" id="pname">Loading...</div>
+      <div class="steam-badge" id="steam-badge" style="display:none">
+        <div class="steam-dot"></div> Steam
+      </div>
+      <div class="nonclient-badge" id="nc-badge" style="display:none">Non-Steam</div>
+    </div>
+    <hr class="divider">
+    <div>
+      <div class="sl">Steam ID</div>
+      <div class="sv" style="font-size:10px" id="sid"></div>
+    </div>
+    <div>
+      <div class="sl">Playtime</div>
+      <div class="sv">Total <b id="playtime">0h</b></div>
+    </div>
+    <div>
+      <div class="sl">First seen</div>
+      <div class="sv"><b id="first"></b></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="section-title">Player Statistics</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Kills</div><div class="val" id="kills">0</div></div>
+      <div class="stat-card"><div class="lbl">Deaths</div><div class="val red" id="deaths">0</div></div>
+      <div class="stat-card"><div class="lbl">K/D Ratio</div><div class="val green" id="kd">0.00</div></div>
+      <div class="stat-card"><div class="lbl">Headshots</div><div class="val blue" id="hs">0</div></div>
+      <div class="stat-card"><div class="lbl">HS %</div><div class="val blue" id="hs_pct">0%</div></div>
+      <div class="stat-card"><div class="lbl">Rounds</div><div class="val" id="rounds">0</div></div>
+      <div class="stat-card"><div class="lbl">Escapes</div><div class="val green" id="escapes">0</div></div>
+      <div class="stat-card"><div class="lbl">Warden Kills</div><div class="val" id="wk">0</div></div>
+    </div>
+
+    <div class="rank-block">
+      <div class="rank-top">
+        <div class="sl">Rank</div>
+        <div class="rank-name" id="rank-name">Newbie</div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+      <div class="rank-bot">
+        <span id="xp-cur">XP: 0</span>
+        <span>Earn XP by killing, escaping, killing warden</span>
+      </div>
+    </div>
+
+    <div class="info-block">
+      <div class="info-row">Win rate <span>Based on rounds survived</span></div>
+      <div class="info-row">Server IP <span>YOUR.SERVER.IP:27015</span></div>
+      <div class="info-row">Discord <span>discord.gg/yourserver</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>Powered by AMXModX + MySQL</div>
+  <div>JailBreak Server &copy; 2025</div>
+</div>
+</body>
+</html>
